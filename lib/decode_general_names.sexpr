@@ -1,0 +1,33 @@
+; SPDX-FileCopyrightText: Copyright (c) 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+
+; Decode a subjectAltName extension value (SEQUENCE OF GeneralName) into a
+; comma-joined CSV of every [2] (0x82) DNS name. Non-DNS GeneralNames are
+; skipped. Rejects malformed DER cleanly.
+(program [] ((%b bytes)) -> (bool str)
+  (%seq (const i64 48))
+  (%dns_tag (const i64 130))
+  ((%o0 %t0 %c0 %l0) (call @der_tlv_len %b (const i64 0)))
+  (%is_seq (prim eq %t0 %seq))
+  (%end (prim add %c0 %l0))
+  ((%off %acc %names_ok)
+    (theta ((%lo i64 %c0) (%lacc str (const str "")) (%lok bool (const bool true)))
+      (%do (prim lt %lo %end))
+      ((%o %t %c %l) (call @der_tlv_len %b %lo))
+      (%is_dns (prim eq %t %dns_tag))
+      ((%sok %name_bytes) (prim bytes_slice %b %c %l))
+      ((%fok %name_str) (prim str_from_bytes %name_bytes))
+      (%after (prim add %c %l))
+      (%name_ok (select %is_dns (prim and (prim and %o %sok) %fok) %o))
+      (%acc_empty (prim str_eq %lacc (const str "")))
+      (%joined (prim str_concat %lacc (const str ",") %name_str))
+      (%nacc_raw (select %is_dns (select %acc_empty %name_str %joined) %lacc))
+      (%nlo (select %do %after %lo))
+      (%nacc (select %do %nacc_raw %lacc))
+      (%nok (select %do (prim and %lok %name_ok) %lok))
+      (%cont (select %do (prim lt %after %end) (const bool false)))
+      (results %cont %nlo %nacc %nok)))
+  (%o0_ok (prim and %o0 %is_seq))
+  (%ok (prim and %o0_ok %names_ok))
+  (%csv_final (select %ok %acc (const str "")))
+  (results %ok %csv_final))

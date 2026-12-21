@@ -1,0 +1,17 @@
+; SPDX-FileCopyrightText: Copyright (c) 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+
+; Advance past n DER TLVs starting at off; returns (ok, new_off) where new_off
+; is the offset just past the nth TLV.
+(program [] ((%der bytes) (%off i64) (%n i64)) -> (bool i64)
+  ((%o %i %ok)
+    (theta ((%lo i64 %off) (%li i64 (const i64 0)) (%lok bool (const bool true)))
+      (%do (prim lt %li %n))
+      ((%tok %ttag %tcoff %tclen) (call @der_tlv_len %der %lo))
+      (%noff (prim add %tcoff %tclen))
+      (%o2 (select %do %noff %lo))
+      (%ok2 (select %do (prim and %lok %tok) %lok))
+      (%ni (prim add %li (const i64 1)))
+      (%cont (select %do (prim lt %ni %n) (const bool false)))
+      (results %cont %o2 %ni %ok2)))
+  (results %ok %o))

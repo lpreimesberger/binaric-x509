@@ -1,0 +1,32 @@
+; SPDX-FileCopyrightText: Copyright (c) 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+
+; Howard Hinnant's days_from_civil: days since 1970-01-01 for a proleptic
+; Gregorian (y, m, d). Exact leap-year math.
+(program [] ((%y i64) (%m i64) (%d i64)) -> (i64)
+  (%two (const i64 2))
+  (%three (const i64 3))
+  (%mle2 (prim lt %m %three))
+  (%ym1 (select %mle2 (const i64 1) (const i64 0)))
+  (%yadj (prim sub %y %ym1))
+  ((%era_ok %era) (prim div_s %yadj (const i64 400)))
+  (%m400 (prim mul %era (const i64 400)))
+  (%yoe (prim sub %yadj %m400))
+  (%mgt2 (prim lt %two %m))
+  (%madj (select %mgt2 (const i64 -3) (const i64 9)))
+  (%mp (prim add %m %madj))
+  (%m153 (prim mul (const i64 153) %mp))
+  (%doy_num (prim add %m153 (const i64 2)))
+  ((%doy_ok %doy_div) (prim div_s %doy_num (const i64 5)))
+  (%dminus1 (prim sub %d (const i64 1)))
+  (%doy (prim add %doy_div %dminus1))
+  (%yoe365 (prim mul %yoe (const i64 365)))
+  ((%yoe4_ok %yoe4) (prim div_s %yoe (const i64 4)))
+  ((%yoe100_ok %yoe100) (prim div_s %yoe (const i64 100)))
+  (%doe0 (prim add %yoe365 %yoe4))
+  (%doe1 (prim sub %doe0 %yoe100))
+  (%doe (prim add %doe1 %doy))
+  (%era146097 (prim mul %era (const i64 146097)))
+  (%d0 (prim add %era146097 %doe))
+  (%days (prim sub %d0 (const i64 719468)))
+  (results %days))

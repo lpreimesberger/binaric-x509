@@ -1,0 +1,27 @@
+; SPDX-FileCopyrightText: Copyright (c) 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+
+; Remove ASCII whitespace (space, tab, CR, LF) from a byte string.
+(program [] ((%b bytes)) -> (bytes)
+  (%len (prim bytes_len %b))
+  (%sp (const i64 32))
+  (%tab (const i64 9))
+  (%cr (const i64 13))
+  (%lf (const i64 10))
+  ((%i %acc)
+    (theta ((%li i64 (const i64 0)) (%lacc bytes (const bytes #x"")))
+      (%do (prim lt %li %len))
+      ((%inr %byte) (prim bytes_at %b %li))
+      (%is_sp (prim eq %byte %sp))
+      (%is_tab (prim eq %byte %tab))
+      (%is_cr (prim eq %byte %cr))
+      (%is_lf (prim eq %byte %lf))
+      (%ws (prim or (prim or %is_sp %is_tab) (prim or %is_cr %is_lf)))
+      (%keep (prim and %inr (prim not %ws)))
+      (%byte_bytes (prim bytes_of_u8 %byte))
+      (%nacc_raw (select %keep (prim bytes_concat %lacc %byte_bytes) %lacc))
+      (%nacc (select %do %nacc_raw %lacc))
+      (%ni (prim add %li (const i64 1)))
+      (%cont (select %do (prim lt %ni %len) (const bool false)))
+      (results %cont %ni %nacc)))
+  (results %acc))

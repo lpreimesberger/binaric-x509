@@ -1,0 +1,26 @@
+; SPDX-FileCopyrightText: Copyright (c) 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+
+; Read n ASCII decimal digits at off as an i64. Returns (false, 0) if any byte
+; is out of range or not '0'..'9'.
+(program [] ((%b bytes) (%off i64) (%n i64)) -> (bool i64)
+  (%zero (const i64 0))
+  (%ten (const i64 10))
+  ((%acc %i %ok)
+    (theta ((%la i64 %zero) (%li i64 %zero) (%lok bool (const bool true)))
+      (%do (prim lt %li %n))
+      (%idx (prim add %off %li))
+      ((%inr %byte) (prim bytes_at %b %idx))
+      (%dig (prim sub %byte (const i64 48)))
+      (%gt47 (prim lt (const i64 47) %byte))
+      (%lt58 (prim lt %byte (const i64 58)))
+      (%is_dig (prim and %gt47 %lt58))
+      (%step (prim and %inr %is_dig))
+      (%mul (prim mul %la %ten))
+      (%nacc (prim add %mul %dig))
+      (%acc2 (select %do %nacc %la))
+      (%ok2 (select %do (prim and %lok %step) %lok))
+      (%ni (prim add %li (const i64 1)))
+      (%cont (select %do (prim lt %ni %n) (const bool false)))
+      (results %cont %acc2 %ni %ok2)))
+  (results %ok %acc))

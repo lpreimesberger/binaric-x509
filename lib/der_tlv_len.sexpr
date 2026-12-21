@@ -1,0 +1,31 @@
+; SPDX-FileCopyrightText: Copyright (c) 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+
+; Parse one DER TLV header at off: returns (ok, tag, content_off, content_len).
+; Handles short and long length forms; rejects out-of-range offsets, bad long
+; lengths, and content that runs past the end.
+(program [] ((%der bytes) (%off i64)) -> (bool i64 i64 i64)
+  (%len (prim bytes_len %der))
+  (%off_ok (prim and (prim lt (const i64 -1) %off) (prim lt %off %len)))
+  ((%t_inr %tag) (prim bytes_at %der %off))
+  (%off1 (prim add %off (const i64 1)))
+  ((%l_inr %lb) (prim bytes_at %der %off1))
+  (%is_short (prim lt %lb (const i64 128)))
+  (%num (prim bitand %lb (const i64 127)))
+  (%num_gt0 (prim lt (const i64 0) %num))
+  (%num_lt9 (prim lt %num (const i64 9)))
+  (%num_ok (prim and %num_gt0 %num_lt9))
+  (%off2 (prim add %off (const i64 2)))
+  ((%be_ok %content_len_long) (call @read_bigendian %der %off2 %num))
+  (%co_short (prim add %off (const i64 2)))
+  (%co_long (prim add %co_short %num))
+  (%co (select %is_short %co_short %co_long))
+  (%cl (select %is_short %lb %content_len_long))
+  (%hdr_ok (prim and %t_inr %l_inr))
+  (%long_ok (prim and (prim and %hdr_ok %num_ok) %be_ok))
+  (%form_ok (select %is_short %hdr_ok %long_ok))
+  (%end (prim add %co %cl))
+  (%past_end (prim lt %len %end))
+  (%bounds_ok (prim not %past_end))
+  (%ok (prim and (prim and %off_ok %form_ok) %bounds_ok))
+  (results %ok %tag %co %cl))

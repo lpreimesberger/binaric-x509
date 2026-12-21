@@ -1,0 +1,20 @@
+; SPDX-FileCopyrightText: Copyright (c) 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+
+; Read n bytes at off as a big-endian i64. Returns (false, 0) if any byte is
+; out of range.
+(program [] ((%b bytes) (%off i64) (%n i64)) -> (bool i64)
+  ((%acc %i %ok)
+    (theta ((%la i64 (const i64 0)) (%li i64 (const i64 0)) (%lok bool (const bool true)))
+      (%do (prim lt %li %n))
+      (%idx (prim add %off %li))
+      ((%inr %byte) (prim bytes_at %b %idx))
+      (%mul (prim mul %la (const i64 256)))
+      (%nacc (prim add %mul %byte))
+      (%step_ok (prim and %lok %inr))
+      (%acc2 (select %do %nacc %la))
+      (%ok2 (select %do %step_ok %lok))
+      (%ni (prim add %li (const i64 1)))
+      (%cont (select %do (prim lt %ni %n) (const bool false)))
+      (results %cont %acc2 %ni %ok2)))
+  (results %ok %acc))

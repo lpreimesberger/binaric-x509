@@ -1,0 +1,19 @@
+; SPDX-FileCopyrightText: Copyright (c) 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+
+; Test wrapper: mints a P-384 key from (cap key_rng), builds a CSR with
+; @x509_csr_create_p384 (key stays sealed), destroys the key, and returns the
+; public key, ok flag, CSR DER, and errno. Run via a .bnr export with
+; `--allow-crypto`.
+(program [crypto] ((%rng (cap key_rng)) (%cn str) (%csv str)) -> ((cap key_rng) bytes bool bytes i64)
+  ((%rng1 %made) (bedrock keygen_ecdsa_p384 %rng))
+  ((%pub %ok %csr %err)
+    (match %made
+      (arm 0 (%key %pk)
+        ((%key2 %ok2 %csr2 %err2) (call @x509_csr_create_p384 %key %pk %cn %csv))
+        ((%dok %derr) (bedrock key_destroy_ecdsa_p384/2 %key2))
+        (results %pk %ok2 %csr2 %err2))
+      (arm 1 (%kerr)
+        (%empty (const bytes #x""))
+        (results %empty (const bool false) %empty %kerr))))
+  (results %rng1 %pub %ok %csr %err))

@@ -1,0 +1,15 @@
+; SPDX-FileCopyrightText: Copyright (c) 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+
+; Renewal check. Returns true iff not_after_epoch <= now_epoch OR
+; not_after_epoch - now_epoch <= renew_window_sec. The subtraction uses wrapping
+; i64 and is only trusted when not_after_epoch > now_epoch (where it cannot
+; overflow), so the comparison is safe against subtraction overflow. A negative
+; renew_window_sec is not special-cased: it makes the window branch true only
+; when the certificate is already expired.
+(program [] ((%now i64) (%na i64) (%window i64)) -> (bool)
+  (%na_le_now (prim not (prim lt %now %na)))
+  (%diff (prim sub %na %now))
+  (%within (prim not (prim lt %window %diff)))
+  (%should (prim or %na_le_now %within))
+  (results %should))

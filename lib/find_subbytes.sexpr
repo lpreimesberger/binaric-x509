@@ -1,0 +1,25 @@
+; SPDX-FileCopyrightText: Copyright (c) 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+
+; First occurrence of needle in hay at or after from. Returns (false, 0) when
+; not found (or needle is longer than hay).
+(program [] ((%hay bytes) (%needle bytes) (%from i64)) -> (bool i64)
+  (%hlen (prim bytes_len %hay))
+  (%nlen (prim bytes_len %needle))
+  (%limit (prim sub %hlen %nlen))
+  ((%i %lf %lidx)
+    (theta ((%li i64 %from) (%lf bool (const bool false)) (%lidx i64 (const i64 0)))
+      (%limit_ok (prim lt (const i64 -1) %limit))
+      (%do (prim and (prim and (prim not %lf) %limit_ok) (prim not (prim lt %limit %li))))
+      (%m (call @match_at %hay %needle %li))
+      (%ni (prim add %li (const i64 1)))
+      (%nlf (select %do (prim or %lf %m) %lf))
+      (%nidx (select %do (select %m %li %lidx) %lidx))
+      (%cont
+        (select %do
+          (prim and
+            (prim not (prim or %lf %m))
+            (prim not (prim lt %limit %ni)))
+          (const bool false)))
+      (results %cont %ni %nlf %nidx)))
+  (results %lf %lidx))

@@ -1,0 +1,56 @@
+; SPDX-FileCopyrightText: Copyright (c) 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+
+; RFC 5280 Time -> Unix epoch seconds. UTCTime (0x17, YYMMDDHHMMSSZ) with the
+; RFC 5280 pivot (YY >= 50 -> 1900+YY, YY < 50 -> 2000+YY) and GeneralizedTime
+; (0x18, YYYYMMDDHHMMSSZ). Returns (false, 0) on malformed input.
+(program [] ((%t bytes)) -> (bool i64)
+  (%len (prim bytes_len %t))
+  (%is13 (prim eq %len (const i64 13)))
+  (%is15 (prim eq %len (const i64 15)))
+  (%z_ascii (const i64 90))
+  ; UTCTime fields
+  ((%yy_ok %yy) (call @dec_digits %t (const i64 0) (const i64 2)))
+  ((%mo_ok %mo) (call @dec_digits %t (const i64 2) (const i64 2)))
+  ((%dd_ok %dd) (call @dec_digits %t (const i64 4) (const i64 2)))
+  ((%hh_ok %hh) (call @dec_digits %t (const i64 6) (const i64 2)))
+  ((%mi_ok %mi) (call @dec_digits %t (const i64 8) (const i64 2)))
+  ((%ss_ok %ss) (call @dec_digits %t (const i64 10) (const i64 2)))
+  ((%z_inr %z) (prim bytes_at %t (const i64 12)))
+  (%z_ok (prim and %z_inr (prim eq %z %z_ascii)))
+  ; GeneralizedTime fields
+  ((%gy_ok %gy) (call @dec_digits %t (const i64 0) (const i64 4)))
+  ((%gmo_ok %gmo) (call @dec_digits %t (const i64 4) (const i64 2)))
+  ((%gdd_ok %gdd) (call @dec_digits %t (const i64 6) (const i64 2)))
+  ((%ghh_ok %ghh) (call @dec_digits %t (const i64 8) (const i64 2)))
+  ((%gmi_ok %gmi) (call @dec_digits %t (const i64 10) (const i64 2)))
+  ((%gss_ok %gss) (call @dec_digits %t (const i64 12) (const i64 2)))
+  ((%gz_inr %gz) (prim bytes_at %t (const i64 14)))
+  (%gz_ok (prim and %gz_inr (prim eq %gz %z_ascii)))
+  ; UTCTime year pivot
+  (%pivot (prim lt (const i64 49) %yy))
+  (%base (select %pivot (const i64 1900) (const i64 2000)))
+  (%year_utc (prim add %base %yy))
+  (%days_utc (call @days_from_civil %year_utc %mo %dd))
+  (%days_gt (call @days_from_civil %gy %gmo %gdd))
+  (%d86400_utc (prim mul %days_utc (const i64 86400)))
+  (%h3600_utc (prim mul %hh (const i64 3600)))
+  (%m60_utc (prim mul %mi (const i64 60)))
+  (%epoch_utc0 (prim add %d86400_utc %h3600_utc))
+  (%epoch_utc1 (prim add %epoch_utc0 %m60_utc))
+  (%epoch_utc (prim add %epoch_utc1 %ss))
+  (%d86400_gt (prim mul %days_gt (const i64 86400)))
+  (%h3600_gt (prim mul %ghh (const i64 3600)))
+  (%m60_gt (prim mul %gmi (const i64 60)))
+  (%epoch_gt0 (prim add %d86400_gt %h3600_gt))
+  (%epoch_gt1 (prim add %epoch_gt0 %m60_gt))
+  (%epoch_gt (prim add %epoch_gt1 %gss))
+  ; ok flags
+  (%utc0 (prim and (prim and %yy_ok %mo_ok) (prim and %dd_ok %hh_ok)))
+  (%utc_ok (prim and (prim and %utc0 %mi_ok) (prim and %ss_ok %z_ok)))
+  (%gt0 (prim and (prim and %gy_ok %gmo_ok) (prim and %gdd_ok %ghh_ok)))
+  (%gt_ok (prim and (prim and %gt0 %gmi_ok) (prim and %gss_ok %gz_ok)))
+  (%epoch (select %is13 %epoch_utc %epoch_gt))
+  (%ok (select %is13 %utc_ok (select %is15 %gt_ok (const bool false))))
+  (%epoch_final (select %ok %epoch (const i64 0)))
+  (results %ok %epoch_final))

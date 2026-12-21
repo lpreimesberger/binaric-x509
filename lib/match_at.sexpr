@@ -1,0 +1,19 @@
+; SPDX-FileCopyrightText: Copyright (c) 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+
+; True when hay[off..off+nlen) equals needle.
+(program [] ((%hay bytes) (%needle bytes) (%off i64)) -> (bool)
+  (%nlen (prim bytes_len %needle))
+  ((%j %ok)
+    (theta ((%lj i64 (const i64 0)) (%lok bool (const bool true)))
+      (%do (prim lt %lj %nlen))
+      (%hidx (prim add %off %lj))
+      ((%hin %hb) (prim bytes_at %hay %hidx))
+      ((%nin %nb) (prim bytes_at %needle %lj))
+      (%eqb (prim eq %hb %nb))
+      (%step (prim and (prim and %hin %nin) %eqb))
+      (%nok (select %do (prim and %lok %step) %lok))
+      (%nj (prim add %lj (const i64 1)))
+      (%cont (select %do (prim lt %nj %nlen) (const bool false)))
+      (results %cont %nj %nok)))
+  (results %ok))

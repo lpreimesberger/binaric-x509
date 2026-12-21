@@ -1,0 +1,21 @@
+; SPDX-FileCopyrightText: Copyright (c) 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+
+; Decode the first CERTIFICATE PEM block into DER bytes.
+(program [] ((%pem bytes)) -> (bool bytes)
+  (%begin_marker (const bytes #x"2d2d2d2d2d424547494e2043455254494649434154452d2d2d2d2d"))
+  (%end_marker (const bytes #x"2d2d2d2d2d454e442043455254494649434154452d2d2d2d2d"))
+  ((%b_found %b_idx) (call @find_subbytes %pem %begin_marker (const i64 0)))
+  (%bm_len (prim bytes_len %begin_marker))
+  (%body_start (prim add %b_idx %bm_len))
+  ((%e_found %e_idx) (call @find_subbytes %pem %end_marker %body_start))
+  (%body_len (prim sub %e_idx %body_start))
+  ((%body_ok %body) (prim bytes_slice %pem %body_start %body_len))
+  (%body_ws (call @strip_ws %body))
+  ((%b64_ok %der) (call @base64_decode %body_ws))
+  (%ok
+    (prim and
+      (prim and %b_found %e_found)
+      (prim and %body_ok %b64_ok)))
+  (%der_final (select %ok %der (const bytes #x"")))
+  (results %ok %der_final))

@@ -1,0 +1,27 @@
+; SPDX-FileCopyrightText: Copyright (c) 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+
+; After the TBSCertificate SubjectPublicKeyInfo, skip optional [1]/[2]
+; IMPLICIT unique-id BIT STRINGs and find the [3] EXPLICIT extensions element.
+; Returns (ok, found, content_off, content_len); found=false means no
+; extensions (a v1 certificate), which is not an error.
+(program [] ((%cert bytes) (%off i64)) -> (bool bool i64 i64)
+  ((%lo %lf %co %cl %lok)
+    (theta ((%lo i64 %off) (%lf bool (const bool false)) (%co i64 (const i64 0)) (%cl i64 (const i64 0)) (%lok bool (const bool true)))
+      (%do (prim not %lf))
+      ((%o %t %c %l) (call @der_tlv_len %cert %lo))
+      (%is_u1 (prim eq %t (const i64 129)))
+      (%is_u2 (prim eq %t (const i64 130)))
+      (%is_ext (prim eq %t (const i64 163)))
+      (%is_skip (prim or %is_u1 %is_u2))
+      (%skip_ok (prim and %is_skip %o))
+      (%ext_ok (prim and %is_ext %o))
+      (%after (prim add %c %l))
+      (%nlf (select %do (prim or %lf %ext_ok) %lf))
+      (%nlo (select %do (select %ext_ok %c (select %skip_ok %after %lo)) %lo))
+      (%nco (select %do (select %ext_ok %c %co) %co))
+      (%ncl (select %do (select %ext_ok %l %cl) %cl))
+      (%nok (select %do (select (prim or %skip_ok %ext_ok) (prim and %lok %o) %lok) %lok))
+      (%cont (select %do (prim and (prim not (prim or %lf %ext_ok)) %skip_ok) (const bool false)))
+      (results %cont %nlo %nlf %nco %ncl %nok)))
+  (results %lok %lf %co %cl))

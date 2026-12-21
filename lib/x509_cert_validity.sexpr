@@ -1,0 +1,67 @@
+; SPDX-FileCopyrightText: Copyright (c) 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+
+; Parse Certificate -> TBSCertificate -> ... -> Validity and return both
+; notBefore/notAfter as Unix epoch seconds. Rejects malformed DER cleanly.
+(program [] ((%cert bytes)) -> (bool i64 i64)
+  (%seq (const i64 48))
+  (%int (const i64 2))
+  (%ver (const i64 160))
+  ; outer SEQUENCE -> tbs
+  ((%o0 %t0 %c0 %l0) (call @der_tlv_len %cert (const i64 0)))
+  ((%o1 %t1 %c1 %l1) (call @der_tlv_len %cert %c0))
+  ; first TBS element: [0] version (optional) or serialNumber
+  ((%oA %tA %cA %lA) (call @der_tlv_len %cert %c1))
+  (%has_ver (prim eq %tA %ver))
+  (%after_ver (prim add %cA %lA))
+  (%serial_off (select %has_ver %after_ver %c1))
+  ((%oS %tS %cS %lS) (call @der_tlv_len %cert %serial_off))
+  (%after_serial (prim add %cS %lS))
+  ; signature AlgorithmIdentifier
+  ((%oG %tG %cG %lG) (call @der_tlv_len %cert %after_serial))
+  (%after_sigalg (prim add %cG %lG))
+  ; issuer Name
+  ((%oI %tI %cI %lI) (call @der_tlv_len %cert %after_sigalg))
+  (%after_issuer (prim add %cI %lI))
+  ; validity
+  ((%oV %tV %cV %lV) (call @der_tlv_len %cert %after_issuer))
+  ((%oNB %tNB %cNB %lNB) (call @der_tlv_len %cert %cV))
+  (%after_nb (prim add %cNB %lNB))
+  ((%oNA %tNA %cNA %lNA) (call @der_tlv_len %cert %after_nb))
+  ((%nb_sok %nb_bytes) (prim bytes_slice %cert %cNB %lNB))
+  ((%na_sok %na_bytes) (prim bytes_slice %cert %cNA %lNA))
+  ((%pt_nb %nb_epoch) (call @parse_time %nb_bytes))
+  ((%pt_na %na_epoch) (call @parse_time %na_bytes))
+  ; tag checks
+  (%t0ok (prim eq %t0 %seq))
+  (%t1ok (prim eq %t1 %seq))
+  (%tSok (prim eq %tS %int))
+  (%tGok (prim eq %tG %seq))
+  (%tIok (prim eq %tI %seq))
+  (%tVok (prim eq %tV %seq))
+  (%nb_utc (prim eq %tNB (const i64 23)))
+  (%nb_gt (prim eq %tNB (const i64 24)))
+  (%na_utc (prim eq %tNA (const i64 23)))
+  (%na_gt (prim eq %tNA (const i64 24)))
+  (%nb_tag_ok (prim or %nb_utc %nb_gt))
+  (%na_tag_ok (prim or %na_utc %na_gt))
+  ; combine
+  (%a0 (prim and %o0 %t0ok))
+  (%a1 (prim and %o1 %t1ok))
+  (%a2 (prim and %oS %tSok))
+  (%a3 (prim and %oG %tGok))
+  (%a4 (prim and %oI %tIok))
+  (%a5 (prim and %oV %tVok))
+  (%a6 (prim and %oNB %nb_tag_ok))
+  (%a7 (prim and %oNA %na_tag_ok))
+  (%a8 (prim and %nb_sok %na_sok))
+  (%a9 (prim and %pt_nb %pt_na))
+  (%aV (select %has_ver %oA (const bool true)))
+  (%b0 (prim and (prim and %a0 %a1) (prim and %a2 %a3)))
+  (%b1 (prim and (prim and %a4 %a5) (prim and %a6 %a7)))
+  (%b2 (prim and %b0 %b1))
+  (%b3 (prim and %a8 %a9))
+  (%ok (prim and (prim and %b2 %b3) %aV))
+  (%nb_final (select %ok %nb_epoch (const i64 0)))
+  (%na_final (select %ok %na_epoch (const i64 0)))
+  (results %ok %nb_final %na_final))
