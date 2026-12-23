@@ -29,7 +29,14 @@
       ((%ov %tv %cv %lv) (call @der_tlv_len %cert %val_off))
       (%is_oct (prim eq %tv %oct))
       ((%vsok %val_bytes) (prim bytes_slice %cert %cv %lv))
-      ((%dok %dcsv) (call @decode_general_names %val_bytes))
+      ; only the SAN value holds GeneralNames; other values are arbitrary bytes
+      ((%dok %dcsv)
+        (if (prim and %do %is_san)
+          (then
+            ((%sdok %sdcsv) (call @decode_general_names %val_bytes))
+            (results %sdok %sdcsv))
+          (else
+            (results (const bool true) (const str "")))))
       (%pe0 (prim and %o %is_ext_seq))
       (%pe1 (prim and %pe0 %oo))
       (%pe2 (prim and %pe1 %osok))

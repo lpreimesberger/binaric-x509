@@ -1,0 +1,7 @@
+; SPDX-FileCopyrightText: Copyright (c) 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+
+; An 8-byte length of -10 is not a length: der_tlv_len must reject it.
+(program [] () -> (bool)
+  ((%o %t %c %l) (call @der_tlv_len #x"8288fffffffffffffff6" 0))
+  (results (prim not %o)))

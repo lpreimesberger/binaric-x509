@@ -3,7 +3,8 @@
 
 ; Decode a subjectAltName extension value (SEQUENCE OF GeneralName) into a
 ; comma-joined CSV of every [2] (0x82) DNS name. Non-DNS GeneralNames are
-; skipped. Rejects malformed DER cleanly.
+; skipped. Rejects malformed DER cleanly: the walk stops at the first element
+; that does not parse.
 (program [] ((%b bytes)) -> (bool str)
   (%seq (const i64 48))
   (%dns_tag (const i64 130))
@@ -25,7 +26,8 @@
       (%nlo (select %do %after %lo))
       (%nacc (select %do %nacc_raw %lacc))
       (%nok (select %do (prim and %lok %name_ok) %lok))
-      (%cont (select %do (prim lt %after %end) (const bool false)))
+      ; a bad element has no trustworthy length, so it must not be stepped over
+      (%cont (select %do (prim and %o (prim lt %after %end)) (const bool false)))
       (results %cont %nlo %nacc %nok)))
   (%o0_ok (prim and %o0 %is_seq))
   (%ok (prim and %o0_ok %names_ok))

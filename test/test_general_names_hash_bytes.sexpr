@@ -1,0 +1,8 @@
+; SPDX-FileCopyrightText: Copyright (c) 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+
+; A Subject Key Identifier value (from a real certificate) is not a GeneralNames
+; sequence. Decoding it must terminate.
+(program [] () -> (bool)
+  ((%ok %csv) (call @decode_general_names #x"04148d8eaa0822992f42a77114e8ce2b69a81f5840aa"))
+  (results (prim str_eq %csv "")))

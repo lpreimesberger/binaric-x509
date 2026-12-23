@@ -1,0 +1,9 @@
+; SPDX-FileCopyrightText: Copyright (c) 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+
+; Extensions { subjectKeyIdentifier (the hash above), subjectAltName a.test }:
+; the hash before the SAN must not be decoded as names.
+(program [] () -> (bool)
+  (%ext (const bytes #x"3032301d0603551d0e041604148d8eaa0822992f42a77114e8ce2b69a81f5840aa30110603551d11040a30088206612e74657374"))
+  ((%ok %found %csv) (call @find_san_in_extensions %ext 0 52))
+  (results (prim and (prim and %ok %found) (prim str_eq %csv "a.test"))))

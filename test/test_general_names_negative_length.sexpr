@@ -1,0 +1,7 @@
+; SPDX-FileCopyrightText: Copyright (c) 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+
+; A child with a negative length points back at itself. The walk must stop and reject.
+(program [] () -> (bool)
+  ((%ok %csv) (call @decode_general_names #x"300a8288fffffffffffffff6"))
+  (results (prim not %ok)))

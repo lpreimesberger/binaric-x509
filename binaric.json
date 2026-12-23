@@ -41,6 +41,10 @@
   "tests": [
     { "name": "renewal_not_yet", "root": "x509_needs_renewal", "args": [100, 200, 50], "expect_bool": false },
     { "name": "renewal_within_window", "root": "x509_needs_renewal", "args": [100, 200, 100], "expect_bool": true },
-    { "name": "renewal_expired", "root": "x509_needs_renewal", "args": [200, 100, 0], "expect_bool": true }
+    { "name": "renewal_expired", "root": "x509_needs_renewal", "args": [200, 100, 0], "expect_bool": true },
+    { "name": "tlv_negative_length", "root": "test_tlv_negative_length", "args": [], "expect_bool": true },
+    { "name": "general_names_negative_length", "root": "test_general_names_negative_length", "args": [], "expect_bool": true },
+    { "name": "general_names_hash_bytes", "root": "test_general_names_hash_bytes", "args": [], "expect_bool": true },
+    { "name": "san_after_key_id", "root": "test_san_after_key_id", "args": [], "expect_bool": true }
   ]
 }

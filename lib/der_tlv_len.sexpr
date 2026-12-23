@@ -3,7 +3,9 @@
 
 ; Parse one DER TLV header at off: returns (ok, tag, content_off, content_len).
 ; Handles short and long length forms; rejects out-of-range offsets, bad long
-; lengths, and content that runs past the end.
+; lengths, and content that runs past the end. An 8-byte length can wrap
+; negative; that is rejected too, so ok=true means content_off + content_len is
+; past off and no further than the end.
 (program [] ((%der bytes) (%off i64)) -> (bool i64 i64 i64)
   (%len (prim bytes_len %der))
   (%off_ok (prim and (prim lt (const i64 -1) %off) (prim lt %off %len)))
@@ -24,8 +26,10 @@
   (%hdr_ok (prim and %t_inr %l_inr))
   (%long_ok (prim and (prim and %hdr_ok %num_ok) %be_ok))
   (%form_ok (select %is_short %hdr_ok %long_ok))
-  (%end (prim add %co %cl))
-  (%past_end (prim lt %len %end))
-  (%bounds_ok (prim not %past_end))
+  ; compare against the room left, since co + cl itself can overflow
+  (%room (prim sub %len %co))
+  (%negative (prim lt %cl (const i64 0)))
+  (%too_long (prim lt %room %cl))
+  (%bounds_ok (prim not (prim or %negative %too_long)))
   (%ok (prim and (prim and %off_ok %form_ok) %bounds_ok))
   (results %ok %tag %co %cl))

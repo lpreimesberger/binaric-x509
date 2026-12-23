@@ -74,6 +74,25 @@ verification in `binaric-crypto-rt`.
 | `subjectAltName` | 2.5.29.17 | `06 03 55 1d 11` |
 | DNS SAN context tag `[2]` | — | `0x82` |
 
+## Published packages
+
+The library ships as two signed packages in one catalog published at
+<https://lpreimesberger.github.io/binaric-x509>. Trust keys are committed in
+[`keys/`](keys/).
+
+| package | effects | bundle id |
+| --- | --- | --- |
+| `binaric-x509-pure` | none (pure) | `92db1b94433126452fc4bba6aba25ecaa7db76231db300f732bb31ed51fb8f41` |
+| `binaric-x509-crypto` | `crypto` | `3533e18e2f3039c2a0650119dd1a47b77c940b75c6f9021e2a43942baa0d6a97` |
+
+`binaric-x509-pure` is at `seq` 2 and `binaric-x509-crypto` at `seq` 1, license `MIT`, author fingerprint
+`d330227ca04ca3303d74d0ba31b67f207725f0b8c671b6077db85fb6a218e023`.
+
+```sh
+binaric pkg search --index https://lpreimesberger.github.io/binaric-x509 \
+  --trust keys/catalog.bpub.json
+```
+
 ## Build, test, verify
 
 ```bash
